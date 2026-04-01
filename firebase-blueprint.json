@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User of the application",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["master", "student"] }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Slot": {
+      "title": "Slot",
+      "description": "Availability slot for meetings",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "time": { "type": "string" },
+        "status": { "type": "string", "enum": ["available", "booked", "inactive"] },
+        "bookedBy": { "type": "string" },
+        "bookedByName": { "type": "string" }
+      },
+      "required": ["date", "time", "status"]
+    },
+    "Whitelist": {
+      "title": "Whitelist",
+      "description": "Emails allowed to access the app",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/slots/{slotId}": {
+      "schema": "Slot",
+      "description": "Availability slots"
+    },
+    "/whitelist/{email}": {
+      "schema": "Whitelist",
+      "description": "Allowed emails"
+    }
+  }
+}

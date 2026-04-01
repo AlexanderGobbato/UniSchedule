@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - name: string (optional)
+    //   - role: string (required, enum: ['master', 'student'])
+    //
+    // Collection: slots
+    // Document ID: slotId
+    // Fields:
+    //   - date: string (required, YYYY-MM-DD)
+    //   - time: string (required, HH:mm)
+    //   - status: string (required, enum: ['available', 'booked', 'inactive'])
+    //   - bookedBy: string (optional, userId)
+    //   - bookedByName: string (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isMaster() {
+      return isAuthenticated() && (
+        getUserData().role == 'master' ||
+        (request.auth.token.email == "alexandergobbato@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['master', 'student'];
+    }
+
+    function isValidSlot(data) {
+      return data.keys().hasAll(['date', 'time', 'status']) &&
+             data.date is string &&
+             data.time is string &&
+             data.status in ['available', 'booked', 'inactive'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isMaster());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isMaster());
+      allow delete: if isMaster();
+    }
+
+    match /slots/{slotId} {
+      allow read: if isAuthenticated();
+      allow create: if isMaster() && isValidSlot(request.resource.data);
+      allow update: if isAuthenticated() && (
+        // Master can update anything
+        (isMaster() && isValidSlot(request.resource.data)) ||
+        // Student can book an available slot
+        (
+          resource.data.status == 'available' &&
+          request.resource.data.status == 'booked' &&
+          request.resource.data.bookedBy == request.auth.uid &&
+          request.resource.data.date == resource.data.date &&
+          request.resource.data.time == resource.data.time &&
+          isValidSlot(request.resource.data)
+        )
+      );
+      allow delete: if isMaster();
+    }
+
+    match /whitelist/{email} {
+      allow read: if isAuthenticated();
+      allow write: if isMaster();
+    }
+  }
+}

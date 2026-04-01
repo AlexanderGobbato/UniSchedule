@@ -1,0 +1,5 @@
+{
+  "name": "UniSchedule - Agendamento de Reuniões",
+  "description": "Aplicativo para agendamento de reuniões de grupos universitários com controle de disponibilidade e usuários.",
+  "requestFramePermissions": []
+}
